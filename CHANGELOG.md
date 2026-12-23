@@ -6,6 +6,8 @@ and this library adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 # Unreleased
 
+# 5.0.0 - 2026-12-23
+
 ## Added
 
 - NU7 and NU8 support. The SDK is built on the NU8 librustzcash release line
