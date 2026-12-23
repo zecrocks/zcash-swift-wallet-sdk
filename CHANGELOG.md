@@ -8,14 +8,17 @@ and this library adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Added
 
-- NU7 support. The SDK is built on the NU7 librustzcash release line (`zcash_protocol 0.11`,
-  `zcash_client_backend 0.25`, `zcash_client_sqlite 0.23`, `orchard 0.16`), which knows the NU7
-  mainnet activation height (3543405) and consensus branch ID. No call-site change is needed.
-- `ZcashSDK.nu7ConsensusBranchID` publishes the NU7 consensus branch ID, `0x7719_0ad9`.
-- `NetworkActivationHeights.nu7` and a trailing `nu7:` parameter on
-  `NetworkActivationHeights.init`, defaulting to `nil` (NU7 not activated). Set it to the
-  `nuparams` NU7 height of a custom or regtest node that activates NU7.
-  `NetworkActivationHeights.allActiveFromGenesis` leaves `nu7` unset.
+- NU7 and NU8 support. The SDK is built on the NU8 librustzcash release line
+  (`zcash_protocol 0.12`, `zcash_client_backend 0.26`, `zcash_client_sqlite 0.24`,
+  `orchard 0.17`), which knows the mainnet activation heights (NU7 3543405, NU8 3685000) and
+  consensus branch IDs of both. No call-site change is needed. Post-quantum transparent addresses
+  (ZIP 273) are not supported yet: the SDK neither derives them nor spends from them.
+- `ZcashSDK.nu7ConsensusBranchID` publishes the NU7 consensus branch ID, `0x7719_0ad9`, and
+  `ZcashSDK.nu8ConsensusBranchID` that of NU8, `0x42e1_3092`.
+- `NetworkActivationHeights.nu7` and `.nu8`, and trailing `nu7:` and `nu8:` parameters on
+  `NetworkActivationHeights.init`, defaulting to `nil` (not activated). Set them to the
+  `nuparams` heights of a custom or regtest node that activates these upgrades.
+  `NetworkActivationHeights.allActiveFromGenesis` leaves both unset.
 - `ZcashNetwork.targetBlockSpacing(at:)` returns the target time between a block and its parent
   (75 seconds from Blossom until NU7, 25 seconds from NU7 activation), and
   `ZcashNetwork.defaultExpiryDelta(atTargetHeight:)` the number of blocks after its target height at
@@ -33,6 +36,17 @@ and this library adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SDK creates without an explicit expiry expires 120 blocks after its target height instead of 40
   (the same wall-clock window). Code that converts block counts to time with a fixed 75-second
   spacing, or assumes a 40-block expiry, is wrong for heights past activation.
+- From NU8 activation, consensus forbids adding value to the Sapling pool (ZIP 219). Paying a
+  recipient that can only receive in Sapling works only when the wallet's own Sapling notes cover
+  the payment; otherwise creating the transaction fails, even though proposing it succeeded. Tell
+  users that such a payment may not be possible, and ask the recipient for a current unified
+  address. Spending existing Sapling funds is unaffected.
+- Fees follow ZIP 2009: a transaction whose target height is at or after 3590000 on mainnet or
+  4465026 on testnet pays 1000 zatoshi per logical action, with a minimum of 2000, instead of 5000
+  with a minimum of 10000. Read the fee from the proposal instead of assuming the old minimum.
+- The heights in a `NetworkActivationHeights` must not decrease from one upgrade to the next. A set
+  that does is rejected, and SDK calls on that custom network fail. An upgrade left `nil` before one
+  that has a height now activates together with that later upgrade, where it was previously skipped.
 - Sending to a unified address now enforces ZIP 316 Revision 2 address expiry: a proposal or
   transaction that pays an address known to have expired, or whose expiry height the
   transaction's expiry would exceed, fails instead of being created.
@@ -58,7 +72,7 @@ and this library adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Removed
 
-- The shielded voting API, because `zcash_voting` has no stable release on the NU7 librustzcash
+- The shielded voting API, because `zcash_voting` has no stable release on the NU8 librustzcash
   line: `VotingRustBackend`, `VotingRustBackendError`, every public `Voting*` type (including
   `VotingHotkey`, `VotingHotkeySecret`, `VotingSeed`, `VotingSeedFingerprint`,
   `VotingOrchardFullViewingKey` and `VotingPirLayout`), and

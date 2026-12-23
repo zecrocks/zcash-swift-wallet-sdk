@@ -1,8 +1,9 @@
 # Migrating from 4.0.0 to 5.0.0
 
 5.0.0 is the first release maintained by Zec.rocks, and the first to support
-NU7. Mainnet NU7 activates at height 3543405, so every wallet must ship a
-build on 5.0.0 or later before then.
+NU7 and NU8. NU7 activated on mainnet at height 3543405 and NU8 at height
+3685000. Earlier SDK versions build transactions that the network rejects, so
+every wallet must ship a build on 5.0.0 or later.
 
 ## Depend on the zecrocks repository
 
@@ -44,30 +45,47 @@ let expiresAt = targetHeight + (network.defaultExpiryDelta(atTargetHeight: targe
 before NU7. A span that crosses activation must be measured block by block, or
 split at the activation height.
 
-## Custom and regtest networks take an NU7 height
+## Payments to Sapling-only recipients can fail from NU8
 
-`NetworkActivationHeights` gains `nu7`, defaulting to `nil` (not activated). A
-regtest or custom network whose node activates NU7 must set it to that node's
-`nuparams` NU7 height, or the SDK builds transactions with the wrong consensus
-branch past it:
+NU8 forbids adding value to the Sapling pool (ZIP 219). A payment to an address
+whose only usable receiver is Sapling can be created only when the wallet's own
+Sapling notes cover it. Otherwise `proposeTransfer` succeeds and creating the
+transaction fails. Handle that failure by asking the recipient for a current
+unified address. Existing Sapling funds can still be spent.
+
+## Fees are lower
+
+The minimum ZIP 317 fee is now 2000 zatoshi instead of 10000 (ZIP 2009). Read
+the fee from the proposal, and do not rely on `NetworkConstants.defaultFee()`,
+which still returns 10000.
+
+## Custom and regtest networks take NU7 and NU8 heights
+
+`NetworkActivationHeights` gains `nu7` and `nu8`, defaulting to `nil` (not
+activated). A regtest or custom network whose node activates these upgrades must
+set them to that node's `nuparams` heights, or the SDK builds transactions with
+the wrong consensus branch past them:
 
 ```swift
-let heights = NetworkActivationHeights(sapling: 1, nu5: 1, nu6: 1, nu6_3: 1, nu7: 200)
+let heights = NetworkActivationHeights(sapling: 1, nu5: 1, nu6: 1, nu6_3: 1, nu7: 200, nu8: 300)
 let network = ZcashNetworkBuilder.regtest(activationHeights: heights)
 ```
 
-`NetworkActivationHeights.allActiveFromGenesis` leaves NU7 unset, matching
+`NetworkActivationHeights.allActiveFromGenesis` leaves both unset, matching
 regtest nodes configured before NU7.
 
-Code that calls the C FFI directly must pass the new trailing `nu7` argument of
-`zcashlc_set_custom_network`; `-1` means not activated.
+Heights must not decrease from one upgrade to the next. An upgrade left `nil`
+before one that has a height activates together with that later upgrade.
+
+Code that calls the C FFI directly must pass the new trailing `nu7` and `nu8`
+arguments of `zcashlc_set_custom_network`; `-1` means not activated.
 
 ## The shielded voting API is removed
 
 `VotingRustBackend`, the `Voting*` types and
 `PirSnapshotResolver`/`PirSnapshotProbing`/`HTTPPirSnapshotProbe` are gone, and
 `libzcashlc` no longer exports `zcashlc_voting_*`. `zcash_voting` has no stable
-release that builds against the NU7 librustzcash crates, so the SDK cannot ship
+release that builds against the NU8 librustzcash crates, so the SDK cannot ship
 it on 5.0.0. Any reference to these symbols stops compiling and there is no
 replacement in this release.
 

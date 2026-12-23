@@ -29,6 +29,7 @@ import XCTest
 /// the wallet the sync test restored.
 final class Nu7TestnetTests: XCTestCase {
     static let nu7Activation: BlockHeight = 4_465_026
+    static let nu8Activation: BlockHeight = 4_726_000
     // Before the activation height, so the restore scans across the upgrade boundary.
     static let birthday: BlockHeight = 4_460_000
     static let syncMargin: BlockHeight = 10
@@ -85,9 +86,9 @@ final class Nu7TestnetTests: XCTestCase {
         super.tearDown()
     }
 
-    // MARK: - a. The server and the SDK agree on NU7
+    // MARK: - a. The server and the SDK agree on NU7 and NU8
 
-    func test1_serverIsOnNu7() async throws {
+    func test1_serverIsOnNu8() async throws {
         let service = LightWalletServiceFactory(endpoint: Self.endpoint).make()
         let info = try await service.getInfo(mode: .direct)
         let serverTip = BlockHeight(info.blockHeight)
@@ -99,13 +100,14 @@ final class Nu7TestnetTests: XCTestCase {
         )
 
         XCTAssertEqual(info.chainName, "test")
-        XCTAssertGreaterThan(serverTip, Self.nu7Activation, "server tip must be past NU7 activation")
-        XCTAssertEqual(serverBranch, ZcashSDK.nu7ConsensusBranchID, "server must report the NU7 branch id")
+        XCTAssertGreaterThan(serverTip, Self.nu8Activation, "server tip must be past NU8 activation")
+        XCTAssertEqual(serverBranch, ZcashSDK.nu8ConsensusBranchID, "server must report the NU8 branch id")
 
         // The SDK's own consensus rules, independent of any server.
         let backend = ZcashRustBackend.makeForTests(fsBlockDbRoot: Self.scratchDirectory("branch"), networkType: .testnet)
         let beforeActivation = try backend.consensusBranchIdFor(height: Int32(Self.nu7Activation - 1))
         let atActivation = try backend.consensusBranchIdFor(height: Int32(Self.nu7Activation))
+        let beforeNu8 = try backend.consensusBranchIdFor(height: Int32(Self.nu8Activation - 1))
         let atTip = try backend.consensusBranchIdFor(height: Int32(serverTip))
         Self.log(
             "sdk branchId at \(Self.nu7Activation - 1)=0x\(beforeActivation.toString()) "
@@ -113,7 +115,8 @@ final class Nu7TestnetTests: XCTestCase {
         )
         XCTAssertEqual(beforeActivation, ZcashSDK.nu63ConsensusBranchID, "the block before activation must be NU6.3")
         XCTAssertEqual(atActivation, ZcashSDK.nu7ConsensusBranchID, "the activation block must be NU7")
-        XCTAssertEqual(atTip, ZcashSDK.nu7ConsensusBranchID, "the tip must be NU7")
+        XCTAssertEqual(beforeNu8, ZcashSDK.nu7ConsensusBranchID, "the block before NU8 activation must be NU7")
+        XCTAssertEqual(atTip, ZcashSDK.nu8ConsensusBranchID, "the tip must be NU8")
 
         // The exact check the sync pipeline runs on every cycle, against the live server.
         let container = DIContainer()
