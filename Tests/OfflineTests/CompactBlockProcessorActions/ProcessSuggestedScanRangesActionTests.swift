@@ -156,6 +156,7 @@ final class ProcessSuggestedScanRangesActionTests: ZcashTestCase {
         XCTAssertEqual(ScanRange.Priority(30), .openAdjacent)
         XCTAssertEqual(ScanRange.Priority(40), .foundNote)
         XCTAssertEqual(ScanRange.Priority(50), .chainTip)
+        XCTAssertEqual(ScanRange.Priority(55), .anchor)
         XCTAssertEqual(ScanRange.Priority(60), .verify)
     }
 }

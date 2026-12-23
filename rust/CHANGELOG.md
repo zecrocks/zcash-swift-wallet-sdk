@@ -8,6 +8,60 @@ and this library adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- NU7 and NU8: the library is built against `zcash_protocol 0.12`, `zcash_primitives 0.32`,
+  `zcash_client_backend 0.26`, `zcash_client_sqlite 0.24`, `zcash_keys 0.18`, `pczt 0.11` and
+  `orchard 0.17`, so `zcashlc_branch_id_for_height` and transaction construction recognize NU7
+  (branch ID `0x77190AD9`, mainnet height 3543405) and NU8 (branch ID `0x42E13092`, mainnet
+  height 3685000). Transactions built without an explicit expiry
+  from NU7 activation onward expire 120 blocks after their target height instead of 40.
+- `voting` Cargo feature (off by default) gating the shielded-voting module. In the generated
+  `zcashlc.h` the voting declarations sit inside `#if defined(ZCASHLC_VOTING)`.
+- `zcashlc_target_block_spacing(height, network_id)` returns the target spacing in seconds between
+  the block at `height` and its parent (150 before Blossom, 75 until NU7, 25 from NU7 activation),
+  and `zcashlc_default_tx_expiry_delta(target_height, network_id)` the default expiry delta in
+  blocks for a transaction built for `target_height` (40 until NU7, 120 from NU7 activation). Both
+  return `-1` with the last error set when the network is invalid or a custom network has not
+  been configured.
+
+### Changed
+
+- `zcashlc_set_custom_network` takes trailing `nu7: i64` and `nu8: i64` arguments, the NU7 and NU8
+  activation heights of the custom network (negative for "not activated"). Existing callers stop
+  compiling against the regenerated header; pass `-1` for both to leave them inactive.
+- `zcashlc_set_custom_network` returns `false` without registering anything when an upgrade has a
+  lower height than an earlier upgrade. An upgrade that is not activated but precedes one that is
+  now activates together with that later upgrade instead of being skipped.
+- `zcashlc_suggest_scan_ranges` can return ranges with priority `55` (the blocks that spending
+  anchors to), between `50` (chain tip) and `60` (verify). Callers that reject unknown priorities
+  must accept it.
+- From NU8 activation, `zcashlc_create_proposed_transactions` and
+  `zcashlc_create_pczt_from_proposal` fail for a transaction that would add value to the Sapling
+  pool (ZIP 219), even when proposing it succeeded.
+- Proposed fees follow ZIP 2009: 1000 zatoshi per logical action (minimum 2000) for target heights
+  from 3590000 on mainnet and 4465026 on testnet, instead of 5000 (minimum 10000).
+- The `zcashlc_voting_*` exports, and the voting `#[repr(C)]` types, are no longer part of the
+  default build: shielded voting is disabled until `zcash_voting` has a stable release on the NU8
+  librustzcash line. Enabling the `voting` feature currently fails to compile by design.
+- `zcashlc_get_account` and `zcashlc_spending_key_to_full_viewing_key` encode a viewing key that
+  ZIP 316 Revision 0 cannot represent at Revision 2, and return null with the last error set if
+  the key has no valid encoding.
+- `zcashlc_create_proposed_transactions` and `zcashlc_create_pczt_from_proposal` fail when a
+  recipient unified address has expired, or would expire before the transaction (ZIP 316
+  Revision 2 expiry metadata).
+- The Orchard-to-Ironwood migration schedule's `estimated_duration_hours` is measured with the
+  per-height target block spacing (25 seconds from NU7 activation) instead of a fixed 75 seconds.
+- An immediate pool-migration run whose expiry the wallet does not know is treated as pending for
+  the default expiry delta at the height it was built for (120 blocks from NU7 activation, 40
+  before) instead of a fixed 40 blocks.
+- `zcashlc_tor_lwd_conn_check_single_use_taddr` considers ephemeral addresses exposed within one
+  day of target block time before the chain tip, measured per height, instead of within a fixed
+  1152 blocks, and schedules the next check of an address using the target spacing after the tip
+  instead of a fixed 75 seconds per block. From NU7 activation a day spans 3456 blocks.
+
+## 4.0.0 - 2026-10-19
+
+### Added
+
 - `zcashlc_take_last_error_report` returns the most recent error as an `ErrorReport` (an
   `ErrorKind` discriminant, a redacted message that carries no amount, address, note identifier
   or txid, and the available and required amounts in zatoshis for insufficient funds, `-1`
