@@ -15,6 +15,8 @@ struct ScanRange {
         case openAdjacent = 30
         case foundNote = 40
         case chainTip = 50
+        /// Blocks holding the note commitment tree state that spending anchors to.
+        case anchor = 55
         case verify = 60
 
         init(_ value: UInt8) {

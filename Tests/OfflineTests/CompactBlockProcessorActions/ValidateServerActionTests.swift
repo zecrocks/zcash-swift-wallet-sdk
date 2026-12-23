@@ -193,6 +193,8 @@ final class ValidateServerActionTests: ZcashTestCase {
     private let testnetNU63Height: UInt64 = 4_134_000
     /// Testnet NU7 activation height, from `zcash_protocol`.
     private let testnetNU7Height: UInt64 = 4_465_026
+    /// Testnet NU8 activation height, from `zcash_protocol`.
+    private let testnetNU8Height: UInt64 = 4_726_000
 
     func testRequiresIronwoodSupport_FromNU63ActivationOnward() {
         let testnet = ZcashNetworkBuilder.network(for: .testnet)
@@ -244,6 +246,18 @@ final class ValidateServerActionTests: ZcashTestCase {
         underlyingIronwoodTree = ""
 
         try await assertMissingIronwoodSupport()
+    }
+
+    func testValidateServerAction_NU8ServerPasses() async throws {
+        underlyingBlockHeight = testnetNU8Height
+        underlyingLocalBranchID = ZcashSDK.nu8ConsensusBranchID
+        underlyingConsensusBranchID = "42e13092"
+        underlyingIronwoodTree = "01"
+
+        let nextContext = try await setupAction().run(with: ActionContextMock.default()) { _ in }
+
+        let acResult = nextContext.checkStateIs(.fetchUTXO)
+        XCTAssertTrue(acResult == .true, "Check of state failed with '\(acResult)'")
     }
 
     func testValidateServerAction_NU7ServerWithIronwoodPasses() async throws {

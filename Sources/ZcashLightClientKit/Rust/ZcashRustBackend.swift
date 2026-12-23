@@ -150,7 +150,8 @@ struct ZcashRustBackend: ZcashRustBackendWelding {
     /// Returns `true` on a fresh registration or an identical re-registration. Returns `false` when
     /// the call replaced a **different** existing configuration (the replacement is still applied,
     /// last writer wins) — a host configuration bug, since the parameters are process-global and two
-    /// live instances with different custom networks cannot both be honored.
+    /// live instances with different custom networks cannot both be honored. Also returns `false`,
+    /// without registering anything, when an upgrade has a lower height than an earlier upgrade.
     @discardableResult
     static func setCustomNetwork(base: NetworkType, _ heights: NetworkActivationHeights) -> Bool {
         func height(_ value: BlockHeight?) -> Int64 {
@@ -170,7 +171,8 @@ struct ZcashRustBackend: ZcashRustBackendWelding {
             height(heights.nu6_1),
             height(heights.nu6_2),
             height(heights.nu6_3),
-            height(heights.nu7)
+            height(heights.nu7),
+            height(heights.nu8)
         )
     }
 

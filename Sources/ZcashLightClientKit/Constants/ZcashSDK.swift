@@ -149,6 +149,9 @@ public enum ZcashSDK {
     /// The consensus branch ID of NU7.
     public static let nu7ConsensusBranchID: ConsensusBranchID = 0x7719_0ad9
 
+    /// The consensus branch ID of NU8.
+    public static let nu8ConsensusBranchID: ConsensusBranchID = 0x42e1_3092
+
     /// The number of zatoshi that equal 1 ZEC.
     public static let zatoshiPerZEC: BlockHeight = 100_000_000
 
@@ -264,7 +267,8 @@ public protocol NetworkConstants {
     /// Default prefix for db filenames
     static var defaultDbNamePrefix: String { get }
 
-    /// Returns the default fee, hardcoded 10k Zatoshi is the minimum ZIP 317 fee
+    /// Returns a fixed 10k Zatoshi, the minimum ZIP 317 fee before ZIP 2009 reduced it to 2k Zatoshi. The fee that a
+    /// transaction pays is the one its proposal reports.
     static func defaultFee() -> Zatoshi
 }
 

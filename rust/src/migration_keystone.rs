@@ -46,6 +46,7 @@ use pczt::roles::signer::{Signer, SpendAuthSignature};
 use ur_registry::traits::RegistryItem;
 use ur_registry::zcash::zcash_batch_sig_result::ZcashBatchSigResult;
 use ur_registry::zcash::zcash_sign_batch::ZcashSignBatch;
+use zcash_protocol::consensus::{NetworkConstants, NetworkType};
 
 /// Builds the animated multi-part QR frames for a Keystone batch-signing request covering every
 /// PCZT in `pczts_unsigned`, in the given order (preparation PCZTs first, then transfer PCZTs —
@@ -247,13 +248,28 @@ pub(crate) fn apply_batch_signatures(
         .collect()
 }
 
+/// The network whose keys sign `pczt`, from the coin type it records.
+///
+/// `Signer::new` distinguishes networks by coin type alone, so test and regtest PCZTs (which share
+/// one) both map to [`NetworkType::Test`]. Only the wallet's own migration PCZTs reach this, and
+/// they pay internal receivers, so there is no encoded user address whose network could differ.
+fn network_type_of(pczt: &pczt::Pczt) -> anyhow::Result<NetworkType> {
+    let coin_type = *pczt.global().coin_type();
+    [NetworkType::Main, NetworkType::Test]
+        .into_iter()
+        .find(|network| network.coin_type() == coin_type)
+        .ok_or_else(|| anyhow::anyhow!("unsupported PCZT coin type {coin_type}"))
+}
+
 fn apply_signatures_to_one(
     unsigned_bytes: &[u8],
     sigs: &[SpendAuthSignature],
 ) -> anyhow::Result<Vec<u8>> {
     let pczt =
         pczt::parse(unsigned_bytes).map_err(|e| anyhow::anyhow!("parse unsigned pczt: {e:?}"))?;
-    let mut signer = Signer::new(pczt).map_err(|e| anyhow::anyhow!("signer init: {e:?}"))?;
+    let network = network_type_of(&pczt)?;
+    let mut signer =
+        Signer::new(pczt, network).map_err(|e| anyhow::anyhow!("signer init: {e:?}"))?;
     for sig in sigs {
         signer
             .apply_orchard_spend_auth_signature(sig)

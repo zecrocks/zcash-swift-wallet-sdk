@@ -15,7 +15,7 @@ use zcash_address::{
     unified::{self, Container, Encoding, Item as _},
 };
 use zcash_client_backend::{
-    address::UnifiedAddress,
+    address::{TransparentReceiver, UnifiedAddress},
     encoding::{decode_extended_full_viewing_key, decode_extended_spending_key},
     keys::{
         Era, UnifiedAddressRequest, UnifiedFullViewingKey, UnifiedIncomingViewingKey,
@@ -205,6 +205,7 @@ pub unsafe extern "C" fn zcashlc_get_typecodes_for_unified_address_receivers(
             .map(|receiver| match receiver {
                 unified::Receiver::P2pkh(_) => unified::DataTypecode::P2pkh,
                 unified::Receiver::P2sh(_) => unified::DataTypecode::P2sh,
+                unified::Receiver::PqP2sh(_) => unified::DataTypecode::PqP2sh,
                 unified::Receiver::Sapling(_) => unified::DataTypecode::Sapling,
                 unified::Receiver::Orchard(_) => unified::DataTypecode::Orchard,
                 unified::Receiver::Unknown { typecode, .. } => {
@@ -514,7 +515,7 @@ pub unsafe extern "C" fn zcashlc_get_transparent_receiver_for_unified_address(
             Err(e) => return Err(anyhow!("Invalid Zcash address: {}", e)),
         }?;
 
-        if let Some(taddr) = ua.0.transparent() {
+        if let Some(taddr) = ua.0.transparent().and_then(TransparentReceiver::legacy) {
             let taddr = match taddr {
                 TransparentAddress::PublicKeyHash(data) => {
                     ZcashAddress::from_transparent_p2pkh(network, *data)

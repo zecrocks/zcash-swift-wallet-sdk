@@ -6,7 +6,7 @@
 This repository, [zecrocks/zcash-swift-wallet-sdk](https://github.com/zecrocks/zcash-swift-wallet-sdk),
 is the continuation of ZcashLightClientKit, the original Zcash Swift wallet SDK, maintained by
 [Zec.rocks](https://zec.rocks) under the same MIT license. The original SDK's support ends when NU7
-activates; this continuation supports NU7 from version 5.0.0 onward.
+activates; this continuation supports NU7 and NU8 from version 5.0.0 onward.
 
 Releases are published from this repository. See `MIGRATING.md` for upgrading from 4.0.0.
 
