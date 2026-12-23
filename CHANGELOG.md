@@ -100,7 +100,7 @@ Mainnet
 ````
 Sources/ZcashLightClientKit/Resources/checkpoints/mainnet/3392500.json
 ...
-Sources/ZcashLightClientKit/Resources/checkpoints/mainnet/3532500.json
+Sources/ZcashLightClientKit/Resources/checkpoints/mainnet/3707500.json
 ````
 
 Testnet
@@ -108,7 +108,7 @@ Testnet
 ````
 Sources/ZcashLightClientKit/Resources/checkpoints/testnet/4100000.json
 ...
-Sources/ZcashLightClientKit/Resources/checkpoints/testnet/4540000.json
+Sources/ZcashLightClientKit/Resources/checkpoints/testnet/4770000.json
 ````
 
 # 4.0.0 - 2026-10-19
